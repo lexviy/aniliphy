@@ -191,6 +191,8 @@ fun AppRoot() {
     }
 
     val aniList = rememberAniListUi()
+    // The login is read here, not only on the AniList tab: opening on Manga or Anime would otherwise wait for it.
+    LaunchedEffect(Unit) { aniList.session.restore() }
     val profileUi = remember(aniList) { aniList.forTab(AniListNavigator(Section.Profile, clock = aniList.navigator.clock)) }
     val socialUi = remember(aniList) { aniList.forTab(AniListNavigator(Section.Social, clock = aniList.navigator.clock)) }
     val forumUi = remember(aniList) { aniList.forTab(AniListNavigator(Section.Forum, clock = aniList.navigator.clock)) }

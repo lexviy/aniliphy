@@ -81,6 +81,73 @@ val Themes = listOf(
 val LocalAppTheme = staticCompositionLocalOf { Themes.first() }
 
 const val CUSTOM_THEME_NAME = "custom"
+const val WALLPAPER_DARK_THEME_NAME = "wallpaper-dark"
+const val WALLPAPER_LIGHT_THEME_NAME = "wallpaper-light"
+
+/**
+ * Themes in the colours Android takes from the wallpaper (Material You). Read fresh each time: a new wallpaper
+ * restarts the app with new colours. None before Android 12, which has no such colours.
+ *
+ * A black-and-white wallpaper has no colour for Android to take, so it falls back to its own blue; the themes then
+ * drop the hue from every colour and stay in the wallpaper's greys (green, yellow and red keep theirs).
+ */
+internal fun wallpaperThemes(context: Context): List<AppTheme> {
+    if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) return emptyList()
+    val dark = androidx.compose.material3.dynamicDarkColorScheme(context)
+    val light = androidx.compose.material3.dynamicLightColorScheme(context)
+    val grey = wallpaperIsGrey(context, dark.primary)
+    fun from(name: String, scheme: androidx.compose.material3.ColorScheme, isDark: Boolean): AppTheme {
+        fun c(color: Color) = if (grey) greyOf(color) else color
+        return AppTheme(
+            name = name,
+            primary = c(scheme.primary),
+            secondary = c(scheme.secondary),
+            accent = c(scheme.tertiary),
+            foreground = c(scheme.onSurface),
+            background = c(scheme.surface),
+            surface = c(scheme.surfaceContainer),
+            panel = c(scheme.surfaceContainerHighest),
+            // Material You has no green or yellow of its own; the custom theme's ones.
+            success = rgb(if (isDark) 0x9ece6a else 0x3f7430),
+            warning = rgb(if (isDark) 0xe0af68 else 0x8a6500),
+            error = scheme.error,
+            dark = isDark,
+        )
+    }
+    return listOf(
+        from(WALLPAPER_DARK_THEME_NAME, dark, isDark = true),
+        from(WALLPAPER_LIGHT_THEME_NAME, light, isDark = false),
+    )
+}
+
+/** Whether the wallpaper is black and white, asked once per set of system colours (they change with it). */
+private var greyCache: Pair<Color, Boolean>? = null
+
+private fun wallpaperIsGrey(context: Context, systemPrimary: Color): Boolean {
+    greyCache?.let { (key, grey) -> if (key == systemPrimary) return grey }
+    val colors = runCatching {
+        context.getSystemService(android.app.WallpaperManager::class.java)
+            ?.getWallpaperColors(android.app.WallpaperManager.FLAG_SYSTEM)
+    }.getOrNull()
+    val found = listOfNotNull(colors?.primaryColor, colors?.secondaryColor, colors?.tertiaryColor)
+    // A colour counts as grey when its channels sit within a few steps of each other.
+    val grey = found.isNotEmpty() && found.all { c ->
+        val argb = c.toArgb()
+        val r = (argb shr 16) and 0xff
+        val g = (argb shr 8) and 0xff
+        val b = argb and 0xff
+        maxOf(r, g, b) - minOf(r, g, b) <= 12
+    }
+    greyCache = systemPrimary to grey
+    return grey
+}
+
+/** The grey as light as [color] looks. */
+private fun greyOf(color: Color): Color {
+    val y = color.luminance()
+    val v = if (y <= 0.0031308f) 12.92f * y else 1.055f * Math.pow(y.toDouble(), 1 / 2.4).toFloat() - 0.055f
+    return Color(v, v, v, color.alpha)
+}
 
 enum class AnimationSpeed(val label: String, val factor: Float) {
     Slow("Slow", 0.5f),
@@ -123,6 +190,7 @@ enum class AccentColor(val label: String, val rgb: Int?) {
 }
 
 class AppearanceState(context: Context) : PrefStore(context, "appearance") {
+    private val appContext = context.applicationContext
     private var themeName by stringPref("theme", Themes.first().name)
     private var darkThemeName by stringPref("theme_dark", Themes.first().name)
     private var lightThemeName by stringPref("theme_light", "pearl-white")
@@ -219,7 +287,10 @@ class AppearanceState(context: Context) : PrefStore(context, "appearance") {
     val customTheme: AppTheme
         get() = themeFrom(CUSTOM_THEME_NAME, customBackground, customSurface, customForeground, customPrimary, customSecondary, customAccent)
 
-    val allThemes: List<AppTheme> get() = Themes + customTheme
+    /** The phone's own colours, taken from its wallpaper (Android 12 and later), in a dark and a light version. */
+    val wallpaperThemes: List<AppTheme> get() = wallpaperThemes(appContext)
+
+    val allThemes: List<AppTheme> get() = Themes + wallpaperThemes + customTheme
 
     private fun themeNamed(name: String): AppTheme =
         allThemes.firstOrNull { it.name == name } ?: Themes.first()
