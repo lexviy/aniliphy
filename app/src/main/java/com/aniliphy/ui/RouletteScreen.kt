@@ -229,7 +229,7 @@ internal fun RoulettePage(kindOrdinal: Int, retained: Retained) {
 
     if (genresOpen) {
         val genres = planning.flatMap { it.media.genres }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key }
-        androidx.compose.ui.window.Dialog(onDismissRequest = { genresOpen = false }) {
+        LookDialog(onDismissRequest = { genresOpen = false }) {
             Column(Modifier.fillMaxWidth().clip(lookShape(16.dp)).background(theme.surface).verticalScroll(rememberScrollState()).padding(vertical = 10.dp)) {
                 (listOf<String?>(null) + genres).forEach { g ->
                     BasicText(

@@ -214,7 +214,7 @@ internal fun AchievementsTab(retained: Retained, results: List<AchievementResult
 @Composable
 private fun AchievementDialog(result: AchievementResult, inShowcase: Boolean, onShowcase: (() -> Unit)?, onDismiss: () -> Unit) {
     val theme = LocalAppTheme.current
-    Dialog(onDismissRequest = onDismiss) {
+    LookDialog(onDismissRequest = onDismiss) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.fillMaxWidth().clip(lookShape(16.dp)).background(theme.surface).padding(20.dp),

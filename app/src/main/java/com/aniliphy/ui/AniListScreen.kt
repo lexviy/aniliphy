@@ -78,7 +78,7 @@ internal fun AniListScreen(
     androidx.compose.runtime.CompositionLocalProvider(LocalAniList provides ui) {
     ProvideCoverStyle(appearance) {
         when (state) {
-            SessionState.Loading -> Box(Modifier.fillMaxSize(), Alignment.Center) { Hint("Loading...") }
+            SessionState.Loading -> Box(Modifier.fillMaxSize(), Alignment.Center) { LookBusy("Loading...") }
             SessionState.LoggedOut -> {
                 LaunchedEffect(Unit) { ui.navigator.reset() }
                 LoginScreen(ui.session)

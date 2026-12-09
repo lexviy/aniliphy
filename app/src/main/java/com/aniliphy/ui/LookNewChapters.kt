@@ -83,7 +83,7 @@ private fun GuideChapters(items: List<NewChapter>, open: (NewChapter) -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .pressable(tap)
+                    .lookEnter().pressable(tap)
                     .drawBehind {
                         if (index < items.lastIndex) drawLine(theme.rule, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
                     }
@@ -121,7 +121,7 @@ private fun QuestChapters(items: List<NewChapter>, open: (NewChapter) -> Unit) {
             val (card, tap) = chapterTap(item, open)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().pressable(tap).padding(vertical = 6.dp),
+                modifier = Modifier.fillMaxWidth().lookEnter().pressable(tap).padding(vertical = 6.dp),
             ) {
                 ChapterCover(item, card, 40.dp, 54.dp, Modifier.border(2.dp, theme.foreground, coverShape()))
                 Spacer(Modifier.width(10.dp))
@@ -156,7 +156,7 @@ private fun BoardChapters(items: List<NewChapter>, open: (NewChapter) -> Unit) {
         }
         items.forEach { item ->
             val (_, tap) = chapterTap(item, open)
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().pressable(tap)) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().lookEnter().pressable(tap)) {
                 FlapText(item.latest, Modifier.widthIn(min = columnWidth).padding(end = 6.dp), key = "board-chapter-${item.id}")
                 BasicText(
                     item.title,
@@ -181,7 +181,7 @@ private fun ReceiptChapters(items: List<NewChapter>, open: (NewChapter) -> Unit)
     ) {
         items.forEach { item ->
             val (card, tap) = chapterTap(item, open)
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().pressable(tap)) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().lookEnter().pressable(tap)) {
                 ChapterCover(item, card, 28.dp, 38.dp)
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
@@ -207,7 +207,7 @@ private fun StampChapters(items: List<NewChapter>, open: (NewChapter) -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .pressable(tap)
+                    .lookEnter().pressable(tap)
                     .clip(RoundedCornerShape(14.dp))
                     .background(theme.surface)
                     .drawBehind {

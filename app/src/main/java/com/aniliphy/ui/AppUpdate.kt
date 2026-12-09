@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
@@ -68,6 +69,15 @@ internal object AppUpdate {
         private set
 
     var sheetOpen by mutableStateOf(false)
+
+    /** "Later" was tapped in this run of the app: the pop-up waits for the next launch. */
+    var laterThisRun by mutableStateOf(false)
+        private set
+
+    fun later() {
+        laterThisRun = true
+        sheetOpen = false
+    }
 
     var checking by mutableStateOf(false)
         private set
@@ -267,7 +277,7 @@ internal fun UpdateStrip() {
     }
 }
 
-/** The release's notes, with Download and install. */
+/** The release's notes, with Download and install, drawn the look's way (LookUpdate.kt). */
 @Composable
 internal fun UpdateSheet() {
     if (!AppUpdate.sheetOpen) return
@@ -275,72 +285,14 @@ internal fun UpdateSheet() {
         AppUpdate.sheetOpen = false
         return
     }
-    val theme = LocalAppTheme.current
     val context = LocalContext.current
     val installed = androidx.compose.runtime.remember { AppUpdates.installedVersion(context) }
-    Dialog(onDismissRequest = { AppUpdate.sheetOpen = false }) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .clip(newLookShape(16.dp))
-                .background(theme.surface)
-                .padding(20.dp),
-        ) {
-            BasicText("$installed → ${release.version}", style = NumberStyle(color = theme.accent, fontSize = 12.sp, bold = true))
-            BasicText("What's new", style = TitleStyle(color = theme.foreground, fontSize = 22.sp))
-            Spacer(Modifier.height(8.dp))
-            Box(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
-                BasicText(
-                    release.notes.ifBlank { "No notes for this version." },
-                    style = TextStyle(color = theme.foreground.copy(alpha = 0.85f), fontSize = 14.sp, lineHeight = 20.sp),
-                )
-            }
-            Spacer(Modifier.height(14.dp))
-            val progress = AppUpdate.downloading
-            PillButton(
-                when {
-                    progress != null -> "Downloading..."
-                    release.apkUrl == null -> "Open on GitHub"
-                    else -> "Download and install"
-                },
-                onClick = { AppUpdate.install(context) },
-                enabled = progress == null,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            if (progress != null) {
-                val (done, total) = progress
-                Spacer(Modifier.height(8.dp))
-                Box(Modifier.fillMaxWidth().height(4.dp).background(theme.foreground.copy(alpha = 0.12f))) {
-                    if (total > 0) Box(Modifier.fillMaxWidth((done.toFloat() / total).coerceIn(0f, 1f)).height(4.dp).background(theme.primary))
-                }
-                BasicText(
-                    "${AppUpdate.megabytes(done)} / ${if (total > 0) AppUpdate.megabytes(total) else "?"} MB · then Android asks to install it",
-                    style = NumberStyle(color = theme.foreground.copy(alpha = 0.65f), fontSize = 11.sp),
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-            }
-            AppUpdate.problem?.let {
-                Spacer(Modifier.height(8.dp))
-                BasicText(it, style = TextStyle(color = theme.error, fontSize = 13.sp))
-            }
-            Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                BasicText(
-                    "Later",
-                    style = TextStyle(color = theme.foreground.copy(alpha = 0.7f), fontSize = 14.sp),
-                    modifier = Modifier.clickable { AppUpdate.sheetOpen = false }.padding(vertical = 6.dp),
-                )
-                BasicText(
-                    "Skip this version",
-                    style = TextStyle(color = theme.foreground.copy(alpha = 0.7f), fontSize = 14.sp),
-                    modifier = Modifier.clickable { AppUpdate.skip(context) }.padding(vertical = 6.dp),
-                )
-                BasicText(
-                    "GitHub",
-                    style = TextStyle(color = theme.foreground.copy(alpha = 0.7f), fontSize = 14.sp),
-                    modifier = Modifier.clickable { context.openLink(release.pageUrl) }.padding(vertical = 6.dp),
-                )
-            }
+    LookDialog(
+        onDismissRequest = { AppUpdate.later() },
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Box(Modifier.padding(horizontal = 16.dp).widthIn(max = 440.dp)) {
+            UpdatePopup(release, installed)
         }
     }
 }

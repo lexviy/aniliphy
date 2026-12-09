@@ -373,7 +373,7 @@ private fun StampSheet(facts: Facts, modifier: Modifier) {
     ) {
         Row(Modifier.fillMaxWidth()) {
             BasicText("Stamp sheet", style = TitleStyle(color = theme.ink, fontSize = 15.sp), modifier = Modifier.weight(1f))
-            BasicText("$done / ${total ?: "?"}", style = TextStyle(color = theme.foreground.copy(alpha = 0.7f), fontSize = 13.sp, fontWeight = FontWeight.Bold))
+            LookNumber("$done / ${total ?: "?"}", style = TextStyle(color = theme.foreground.copy(alpha = 0.7f), fontSize = 13.sp, fontWeight = FontWeight.Bold))
         }
         if (total != null && total <= STAMP_SHEET) {
             FlowRow(

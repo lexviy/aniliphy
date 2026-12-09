@@ -120,7 +120,7 @@ private fun TvGuide(entries: List<ListEntry>, now: Long, open: (ListEntry) -> Un
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .pressable(tap)
+                    .lookEnter().pressable(tap)
                     .drawBehind {
                         if (first) drawRect(theme.error, size = androidx.compose.ui.geometry.Size(3.dp.toPx(), size.height))
                         if (index < entries.lastIndex) drawLine(theme.rule, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
@@ -173,7 +173,7 @@ private fun PartyWindow(entries: List<ListEntry>, now: Long, open: (ListEntry) -
             val (card, tap) = rowTap(entry, open)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().pressable(tap).padding(vertical = 6.dp),
+                modifier = Modifier.fillMaxWidth().lookEnter().pressable(tap).padding(vertical = 6.dp),
             ) {
                 BlinkingCursor(theme.accent, 13.sp, Modifier.width(16.dp), visible = index == 0)
                 RowCover(entry, card, 40.dp, 54.dp, Modifier.border(2.dp, theme.foreground, coverShape()))
@@ -219,7 +219,7 @@ private fun DepartureBoard(entries: List<ListEntry>, now: Long, open: (ListEntry
                 val t = java.time.Instant.ofEpochSecond(it).atZone(java.time.ZoneId.systemDefault())
                 "%02d:%02d".format(t.hour, t.minute)
             } ?: "--:--"
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().pressable(tap)) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().lookEnter().pressable(tap)) {
                 FlapText(time, Modifier.width(84.dp), key = "board-time-${entry.media.id}")
                 BasicText(
                     entry.media.title.display,
@@ -276,7 +276,7 @@ private fun AiringReceipt(entries: List<ListEntry>, now: Long, open: (ListEntry)
     ) {
         entries.forEach { entry ->
             val (card, tap) = rowTap(entry, open)
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().pressable(tap)) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().lookEnter().pressable(tap)) {
                 RowCover(entry, card, 28.dp, 38.dp)
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
@@ -305,7 +305,7 @@ private fun StampCards(entries: List<ListEntry>, now: Long, open: (ListEntry) ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .pressable(tap)
+                    .lookEnter().pressable(tap)
                     .clip(RoundedCornerShape(14.dp))
                     .background(theme.surface)
                     .lookAlive(Alive.Block, active = index == 0)

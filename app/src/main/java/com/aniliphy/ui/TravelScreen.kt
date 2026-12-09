@@ -134,7 +134,7 @@ fun TravelScreen(onBack: () -> Unit) {
 
         when {
             problem != null -> Hint(problem!!, Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
-            list == null -> Hint("Loading…", Modifier.padding(20.dp))
+            list == null -> LookBusy("Loading…", Modifier.padding(20.dp))
             list.isEmpty() -> Empty("Nothing in Watching or Reading on AniList.", Modifier.padding(20.dp))
             else -> {
                 Hint(

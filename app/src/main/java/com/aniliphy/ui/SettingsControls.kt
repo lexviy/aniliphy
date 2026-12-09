@@ -149,9 +149,10 @@ internal fun ConfirmDialog(
     confirmLabel: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
+    header: (@Composable () -> Unit)? = null,
 ) {
     val theme = LocalAppTheme.current
-    Dialog(onDismissRequest = onDismiss) {
+    LookDialog(onDismissRequest = onDismiss) {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -159,6 +160,9 @@ internal fun ConfirmDialog(
                 .background(theme.surface)
                 .padding(20.dp),
         ) {
+            header?.let {
+                Box(Modifier.fillMaxWidth().padding(bottom = 12.dp), Alignment.Center) { it() }
+            }
             BasicText(
                 title,
                 style = TextStyle(color = theme.foreground, fontSize = 18.sp, fontWeight = FontWeight.Bold),
@@ -206,19 +210,7 @@ internal fun SwitchRow(
     ) {
         Label(label, description, Modifier.weight(1f))
         Spacer(Modifier.width(12.dp))
-        Switch(
-            checked = checked,
-            onCheckedChange = onChange,
-            enabled = enabled,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = theme.background,
-                checkedTrackColor = theme.primary,
-                checkedBorderColor = theme.primary,
-                uncheckedThumbColor = theme.foreground.copy(alpha = 0.7f),
-                uncheckedTrackColor = theme.surface,
-                uncheckedBorderColor = theme.panel,
-            ),
-        )
+        LookSwitch(checked, onChange, enabled)
     }
 }
 

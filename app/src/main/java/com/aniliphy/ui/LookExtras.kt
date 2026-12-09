@@ -144,7 +144,9 @@ internal fun ListCount(count: Int, anime: Boolean, modifier: Modifier = Modifier
 /** A day's heading on the Anime and Manga tabs, in the look's way of writing dates. */
 @Composable
 internal fun DayTitle(day: java.time.LocalDate) {
-    SectionTitle(LookWords.day(wordStyle, day, dayLabel(day)))
+    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.lookEnter()) {
+        SectionTitle(LookWords.day(wordStyle, day, dayLabel(day)))
+    }
 }
 
 // ——— The search field ———————————————————————————————————————————————————————————————————————————————————————————

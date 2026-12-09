@@ -279,7 +279,7 @@ private fun SearchResultsList(results: LoadState<SearchResults>, retained: Retai
         item {
             StaleNotice(results.stale)
             results.error?.let { message -> ErrorRow(message) { results.load() } }
-            if (found == null && results.error == null) Hint("Searching...")
+            if (found == null && results.error == null) LookBusy("Searching...")
             if (found != null && !results.loading && found.isEmpty()) NothingFound()
         }
         if (found == null) return@LazyColumn

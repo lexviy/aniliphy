@@ -536,9 +536,10 @@ private fun ReaderBody(request: ReaderRequest, loaded: LoadedBook, paper: Color,
             Modifier.align(Alignment.BottomCenter).background(if (isEpub) paper else PDF_BACKGROUND),
         )
         SizedControls(settings.controlsSize) {
-        if (bars) {
+        LookBarFlash(bars, Modifier.fillMaxSize(), LocalAppTheme.current.ink)
+        LookBarSlot(bars, top = true, Modifier.align(Alignment.TopCenter)) {
             ReaderTopBar(
-                request, session.titles.getOrNull(chapter).orEmpty(), onClose, { sheet = ReaderSheet.Chapters }, { sheet = ReaderSheet.Volumes }, Modifier.align(Alignment.TopCenter),
+                request, session.titles.getOrNull(chapter).orEmpty(), onClose, { sheet = ReaderSheet.Chapters }, { sheet = ReaderSheet.Volumes }, Modifier,
                 onSendToPc = if (handoff?.usable == true) ({ sendToPc = true }) else null,
                 onListen = if (aloud != null && !listening) ({
                     bars = false
@@ -550,12 +551,14 @@ private fun ReaderBody(request: ReaderRequest, loaded: LoadedBook, paper: Color,
                     }
                 }) else null,
             )
+        }
+        LookBarSlot(bars, top = false, Modifier.align(Alignment.BottomCenter)) {
             ReaderBottomBar(
                 label = listOf(session.label(), pageLabel, "${(fraction * 100).toInt()}%").filter { it.isNotEmpty() }.joinToString(" · "),
                 onPrevious = { session.previousChapter()?.let { goChapter(it) } ?: beforeStart() },
                 onNext = { session.nextChapter()?.let { goChapter(it) } ?: pastEnd(viaPage = false) },
                 onText = { sheet = ReaderSheet.Text },
-                modifier = Modifier.align(Alignment.BottomCenter),
+                modifier = Modifier,
             )
         }
         if (listening && !bars && sheet == null) {
@@ -622,6 +625,9 @@ private fun ReaderBody(request: ReaderRequest, loaded: LoadedBook, paper: Color,
                 goChapter(session.chapter + 1)
             },
             onDismiss = { askNextChapter = false },
+            header = {
+                LookChapterEndMark(session.titles.getOrNull(session.chapter).orEmpty(), session.titles.getOrNull(session.chapter + 1), LocalAppTheme.current.foreground)
+            },
         )
     }
     if (askNextVolume) {
@@ -1024,7 +1030,9 @@ private fun EpubView(
             }
 
             fun move(direction: Int) {
-                if (ready) web?.evaluateJavascript("R.move($direction)") { report(it) }
+                // The look's page turn, unless it's off (Settings › Page turn animation) or animations are.
+                val turn = if (settings.pageTurnAnimation && entrancesOn) pageTurnCode(Look.spec.motion) else ""
+                if (ready) web?.evaluateJavascript("R.move($direction,'$turn')") { report(it) }
             }
 
             fun relayout() {
@@ -1291,7 +1299,7 @@ private fun PdfView(
         if (width > 0) {
             if (paged) {
                 HorizontalPager(pager, userScrollEnabled = scale == 1f, beyondViewportPageCount = 1, modifier = Modifier.fillMaxSize().then(layer)) { page ->
-                    Box(Modifier.fillMaxSize(), Alignment.Center) { PdfPageImage(book, page, width) }
+                    Box(Modifier.fillMaxSize().lookPageTurn(pager, page, rtl = false, enabled = settings.pageTurnAnimation), Alignment.Center) { PdfPageImage(book, page, width) }
                 }
             } else {
                 LazyColumn(state = list, userScrollEnabled = scale == 1f, verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxSize().then(layer)) {

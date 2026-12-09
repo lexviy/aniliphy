@@ -18,6 +18,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.LocalActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -292,6 +293,7 @@ fun AppRoot() {
         LookPrefs.uiCards = appearance.lookUiCards
         LookPrefs.uiSmall = appearance.lookUiSmall
         LookPrefs.uiIdlePause = appearance.lookUiIdlePause
+        LookEnter.mode = appearance.lookEnterMode
     }
     LookClockDriver()
     LookSignalSources(manga, novels)
@@ -314,7 +316,7 @@ fun AppRoot() {
         LocalAnime provides anime,
         LocalSync provides sync,
     ) {
-        Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().nestedScroll(LookEnter.flingWatch)) {
             run screens@{
             BotCheckDialog()
             val openAnime = anime.player
@@ -342,6 +344,7 @@ fun AppRoot() {
                 }
                 return@screens
             }
+            UpdateOnOpen()
             NovelDialogs(novels)
             MangaDialogs(manga)
             AnimeDialogs(anime)
@@ -353,7 +356,7 @@ fun AppRoot() {
                     .background(theme.background)
                     .then(if (layout == WindowLayout.Tv) Modifier.padding(horizontal = 48.dp, vertical = 27.dp) else Modifier),
             ) {
-            if (layout.rail) SideRail(Tab.entries, selected) { selected = it }
+            if (layout.rail) SideRail(Tab.entries, selected) { if (it == selected) TabReselect.fire(it) else selected = it }
             Column(
                 Modifier
                     .weight(1f)
@@ -441,11 +444,16 @@ fun AppRoot() {
                 ThemeMiniBar()
                 if (!layout.rail) AnimatedVisibility(
                     visible = !(appearance.barHideOnScroll && barScrolledAway),
-                    enter = expandVertically(),
-                    exit = shrinkVertically(),
+                    enter = if (entrancesOn) expandVertically(androidx.compose.animation.core.tween(Motion.ms(380))) else expandVertically(),
+                    exit = if (entrancesOn) shrinkVertically(androidx.compose.animation.core.tween(Motion.ms(380))) else shrinkVertically(),
                 ) {
-                    val pick = { tab: Tab -> selected = tab }
+                    val pick = { tab: Tab -> if (tab == selected) TabReselect.fire(tab) else selected = tab }
                     val labels = appearance.barShowLabels
+                    // Hiding on scroll and coming back the look's way, like the readers' bars.
+                    val barShown by transition.animateFloat(transitionSpec = { androidx.compose.animation.core.tween(Motion.ms(380)) }, label = "bar") {
+                        if (it == androidx.compose.animation.EnterExitState.Visible) 1f else 0f
+                    }
+                    Box(Modifier.lookBarMotion(top = false, p = { barShown }, leaving = { transition.targetState != androidx.compose.animation.EnterExitState.Visible })) {
                     when {
                         extras.isEmpty() -> BottomBar(pinned, selected, labels, pick)
                         appearance.barStyle == BarStyle.Pull -> PullUpBar(pinned, extras, selected) { tabs, edge ->
@@ -454,6 +462,7 @@ fun AppRoot() {
                         else -> BottomBar(pinned, selected, labels, pick, hub = {
                             BarHub(extrasMenu, selected, extras, hold = appearance.barStyle == BarStyle.HoldHub, lastExtra = lastExtra, onSelect = pick)
                         })
+                    }
                     }
                 }
             }
@@ -650,7 +659,11 @@ private fun StyledBottomBar(
                         .then(if (style == UiStyle.Eki) Modifier.padding(top = 6.dp) else Modifier)
                         .semantics { contentDescription = tab.label },
                 ) {
-                    Box(Modifier.lookAlive(Alive.Tab, active = isSelected && style != UiStyle.Glass).tabNews(!isSelected && hasNews(tab))) { TabMark(tab, tab.ordinal, isSelected, style, pop) }
+                    Box(Modifier.lookAlive(Alive.Tab, active = isSelected && style != UiStyle.Glass).tabNews(!isSelected && hasNews(tab) && tab != Tab.Inbox)) {
+                        TabMark(tab, tab.ordinal, isSelected, style, pop)
+                        // The inbox shows how many are unread, landing anew each time the number changes.
+                        if (tab == Tab.Inbox && !isSelected) LookCountBadge(LookSignals.unread)
+                    }
                     if (showLabels) {
                         Spacer(Modifier.height(if (style == UiStyle.Eki) 2.dp else 3.dp))
                         val labelColor = when {

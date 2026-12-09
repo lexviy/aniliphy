@@ -166,7 +166,7 @@ internal fun StatsTab(
                 }
             }
             load.error != null -> ErrorRow(load.error!!) { load.load() }
-            else -> Hint("Loading...")
+            else -> LookBusy("Loading...")
         }
     }
 }
@@ -206,7 +206,7 @@ private fun StatsSummary(stats: ListStats, entries: List<ListEntry>, kind: Media
 @Composable
 private fun StatsGenres(insights: ListInsights, details: LoadState<Map<Int, Media>>) {
     details.error?.let { message -> if (details.value == null) ErrorRow(message) { details.load() } }
-    if (details.value == null && details.error == null) Hint("Loading...")
+    if (details.value == null && details.error == null) LookBusy("Loading...")
     RankedBars("Top genres", insights.genres.map { RankedRow(it.name, it.count, it.meanScore, null) })
     RankedBars("Top tags", insights.tags.map { RankedRow(it.name, it.count, it.meanScore, null) })
 }
@@ -215,14 +215,14 @@ private fun StatsGenres(insights: ListInsights, details: LoadState<Map<Int, Medi
 private fun StatsPeople(insights: ListInsights, kind: MediaKind, people: LoadState<AnimePeople>, details: LoadState<Map<Int, Media>>) {
     if (kind == MediaKind.Anime) {
         people.error?.let { message -> if (people.value == null) ErrorRow(message) { people.load() } }
-        if (people.value == null && people.error == null) Hint("Loading...")
+        if (people.value == null && people.error == null) LookBusy("Loading...")
         val found = people.value ?: AnimePeople()
         RankedBars("Top studios", found.studios.take(TOP_PEOPLE).map { RankedRow(it.name, it.count, null, Route.Studio(it.id)) })
         RankedBars("Top staff", found.staff.take(TOP_PEOPLE).map { RankedRow(it.name, it.count, null, Route.Staff(it.id)) })
         RankedBars("Top voice actors", found.voiceActors.take(TOP_PEOPLE).map { RankedRow(it.name, it.count, null, Route.Staff(it.id)) })
     } else {
         details.error?.let { message -> if (details.value == null) ErrorRow(message) { details.load() } }
-        if (details.value == null && details.error == null) Hint("Loading...")
+        if (details.value == null && details.error == null) LookBusy("Loading...")
         RankedBars("Top staff", insights.staff.map { RankedRow(it.name, it.count, null, Route.Staff(it.id)) })
     }
 }

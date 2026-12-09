@@ -61,7 +61,7 @@ internal fun ListEditorDialog(
     var saving by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
 
-    Dialog(onDismissRequest = onDismiss) {
+    LookDialog(onDismissRequest = onDismiss) {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -98,6 +98,7 @@ internal fun ListEditorDialog(
                     form = form.copy(volumes = it)
                 }
             }
+            LookScoreMarks(form.score.toFloatOrNull() ?: 0f) { form = form.copy(score = if (it == 0) "" else it.toString()) }
             NumberField("Rating", form.score, "/ 10", decimal = true) { form = form.copy(score = it) }
             NumberField("Repeats", form.repeat, null) { form = form.copy(repeat = it) }
             val lists = remember { ui.load { ui.api.customLists(it) } }.value?.of(media.kind).orEmpty()
@@ -196,7 +197,7 @@ internal fun QuickEntryMenu(
     var saving by remember { mutableStateOf<String?>(null) }
     var problem by remember { mutableStateOf<String?>(null) }
 
-    Dialog(onDismissRequest = { if (saving == null) onDismiss() }) {
+    LookDialog(onDismissRequest = { if (saving == null) onDismiss() }) {
         Column(
             Modifier
                 .fillMaxWidth()

@@ -636,6 +636,14 @@ private fun LookExtrasSection(appearance: AppearanceState) {
             checked = appearance.lookUiSmall,
             onChange = { appearance.lookUiSmall = it },
         )
+        SegmentedRow(
+            label = "Cards coming in",
+            description = "How cards and rows arrive as you scroll, in the look's way: only the first time each one shows, every time, or never",
+            options = EnterMode.entries,
+            selected = appearance.lookEnterMode,
+            optionLabel = { it.label },
+            onSelect = { appearance.lookEnterMode = it },
+        )
         SwitchRow(
             label = "Pause when idle",
             description = "Everything rests after 20 seconds without a touch, and moves again when you touch the screen",

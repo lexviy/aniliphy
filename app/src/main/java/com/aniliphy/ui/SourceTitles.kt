@@ -91,7 +91,7 @@ internal fun rememberLinked(isAnime: Boolean): Linked {
 internal fun BrowseCard(site: Site, item: BrowseItem, linked: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val theme = LocalAppTheme.current
     val context = LocalContext.current
-    Column(modifier.pressable(onClick = onClick)) {
+    Column(modifier.lookEnter().pressable(onClick = onClick)) {
         val cover = item.cover?.takeIf { it.isNotBlank() }
         Box {
             AsyncImage(
@@ -384,7 +384,7 @@ internal fun LinkToAniList(site: Site, isAnime: Boolean, item: BrowseItem, onLin
         when {
             failed -> Hint("Could not reach AniList")
             searched && results.isEmpty() -> Empty(LookWords.nothingFound(wordStyle) + ". Try fewer words.")
-            !searched && results.isEmpty() && text.isNotBlank() -> Hint("Searching...")
+            !searched && results.isEmpty() && text.isNotBlank() -> LookBusy("Searching...")
         }
         LazyColumn(Modifier.heightIn(max = 320.dp).fillMaxWidth()) {
             items(results, key = { it.id }) { media ->

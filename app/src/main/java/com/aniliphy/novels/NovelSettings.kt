@@ -54,6 +54,8 @@ class NovelSettings(context: Context) : PrefStore(context, "novels") {
     var tapZones by enumPref("tap_zones", TapZones.Normal, TapZones.entries)
     var volumeButtons by boolPref("volume_buttons", false)
     var nextChapter by enumPref("next_chapter", AdvanceMode.Automatic, AdvanceMode.entries)
+    /** Pages mode turns pages the look's way; off, a plain quick slide. */
+    var pageTurnAnimation by boolPref("page_turn_animation", true)
     var nextVolume by enumPref("next_volume", AdvanceMode.Ask, AdvanceMode.entries)
     var keepScreenOn by boolPref("keep_screen_on", true)
     var controlsSize by floatPref("controls_size", 1f)

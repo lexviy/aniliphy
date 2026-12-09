@@ -97,7 +97,7 @@ fun DownloadsScreen(onBack: () -> Unit, onTravel: () -> Unit = {}) {
         DownloadQueueStatus()
         val list = titles
         when {
-            list == null -> Hint("Loading…", Modifier.padding(20.dp))
+            list == null -> LookBusy("Loading…", Modifier.padding(20.dp))
             list.isEmpty() -> Empty("Nothing saved. Download in the player or the reader to watch and read without a connection.", Modifier.padding(20.dp))
             else -> LazyColumn(Modifier.fillMaxSize()) {
                 items(list, key = { it.key }) { title ->
@@ -105,6 +105,7 @@ fun DownloadsScreen(onBack: () -> Unit, onTravel: () -> Unit = {}) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
+                            .lookSwipeToRemove { asking = Deletion(title, null) }
                             .fillMaxWidth()
                             .clickable(role = Role.Button) { open = if (expanded) null else title.key }
                             .padding(horizontal = 20.dp, vertical = 10.dp),
@@ -197,6 +198,10 @@ internal fun DownloadQueueStatus() {
             listOfNotNull(state, more.takeIf { it > 0 }?.let { "$it more waiting" }).joinToString(" · "),
             style = TextStyle(color = theme.foreground.copy(alpha = 0.7f), fontSize = 13.sp),
         )
+        now?.percent?.takeIf { it >= 0 }?.let { percent ->
+            Spacer(Modifier.height(6.dp))
+            LookProgress(percent / 100f)
+        }
         Spacer(Modifier.height(8.dp))
         Row {
             PillButton(

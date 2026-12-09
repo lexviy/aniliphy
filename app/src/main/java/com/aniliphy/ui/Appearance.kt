@@ -283,6 +283,7 @@ class AppearanceState(context: Context) : PrefStore(context, "appearance") {
     var lookUiCards by boolPref("look_ui_cards", true)
     var lookUiSmall by boolPref("look_ui_small", true)
     var lookUiIdlePause by boolPref("look_ui_idle_pause", true)
+    var lookEnterMode by enumPref("look_enter_mode", EnterMode.Once, EnterMode.entries)
 
     val customTheme: AppTheme
         get() = themeFrom(CUSTOM_THEME_NAME, customBackground, customSurface, customForeground, customPrimary, customSecondary, customAccent)

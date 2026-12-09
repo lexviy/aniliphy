@@ -42,7 +42,7 @@ internal fun MangaDialogs(manga: MangaUi) {
         return
     }
     if (manga.starting) {
-        DialogFrame(onDismiss = {}) { Hint("Updating AniList...") }
+        DialogFrame(onDismiss = {}) { LookBusy("Updating AniList...") }
         return
     }
     val state = manga.pick ?: return
@@ -55,7 +55,7 @@ internal fun MangaDialogs(manga: MangaUi) {
             style = TextStyle(color = theme.foreground, fontSize = 18.sp, fontWeight = FontWeight.Bold),
         )
         when (state) {
-            is SourcePick.Searching -> Hint("Searching ${state.source.name}...")
+            is SourcePick.Searching -> LookBusy("Searching ${state.source.name}...")
             is SourcePick.Nothing -> Hint(
                 when {
                     state.tried.isEmpty() -> "No manga source is installed. Add one in Settings → Extensions."

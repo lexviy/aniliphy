@@ -430,7 +430,7 @@ internal fun LookSheet(modifier: Modifier, content: @Composable ColumnScope.() -
             barEdge(style, top = false, video = false, line = theme.ink, theme = theme)
         }
     }
-    Column(modifier.fillMaxWidth().then(frame), content = content)
+    Column(modifier.lookOpen(slower = 1f).fillMaxWidth().then(frame), content = content)
 }
 
 /** The sheet's title, as each look heads a section. */

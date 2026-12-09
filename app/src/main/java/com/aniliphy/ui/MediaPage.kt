@@ -587,7 +587,7 @@ private fun MediaHeader(media: Media, progress: ListProgress?, loggedIn: Boolean
                 val total = (if (anime) media.episodes else media.chapters)?.takeIf { it > 0 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     BasicText(ListStatus.label(progress.status, media.kind), style = TextStyle(color = theme.primary, fontSize = 13.sp), modifier = Modifier.weight(1f))
-                    BasicText("${progress.progress} / ${total ?: "?"}", style = NumberStyle(color = theme.ink, fontSize = 13.sp, bold = true))
+                    LookNumber("${progress.progress} / ${total ?: "?"}", style = NumberStyle(color = theme.ink, fontSize = 13.sp, bold = true))
                 }
                 Spacer(Modifier.height(10.dp))
                 Box(Modifier.fillMaxWidth().height(10.dp).background(theme.rule)) {

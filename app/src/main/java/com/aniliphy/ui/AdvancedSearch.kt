@@ -187,7 +187,7 @@ internal fun FiltersPage(retained: Retained) {
             if (tagSearch.isNotBlank()) {
                 val found = choices?.tags.orEmpty().filter { it.name.contains(tagSearch.trim(), true) && it.name !in f.tags }.take(12)
                 ChipRow {
-                    if (choices == null) Hint("Loading tags…")
+                    if (choices == null) LookBusy("Loading tags…")
                     found.forEach { t ->
                         FilterChip(t.name, false) {
                             set(f.copy(tags = f.tags + (t.name to Pick.Want)))

@@ -42,7 +42,7 @@ internal fun AnimeDialogs(anime: AnimeUi) {
         return
     }
     if (anime.starting) {
-        DialogFrame(onDismiss = {}) { Hint("Updating AniList...") }
+        DialogFrame(onDismiss = {}) { LookBusy("Updating AniList...") }
         return
     }
     val state = anime.pick ?: return
@@ -55,7 +55,7 @@ internal fun AnimeDialogs(anime: AnimeUi) {
             style = TextStyle(color = theme.foreground, fontSize = 18.sp, fontWeight = FontWeight.Bold),
         )
         when (state) {
-            is ShowPick.Searching -> Hint("Searching ${state.source.name}...")
+            is ShowPick.Searching -> LookBusy("Searching ${state.source.name}...")
             is ShowPick.Nothing -> Hint(
                 when {
                     state.tried.isEmpty() -> "No anime source is installed. Add one in Settings → Extensions."

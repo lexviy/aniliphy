@@ -332,7 +332,7 @@ private fun OverviewTab(
         val activities = load.value?.activities
         when {
             activities == null && load.error != null -> ErrorRow(load.error!!) { load.load() }
-            activities == null -> Hint("Loading...")
+            activities == null -> LookBusy("Loading...")
             activities.isEmpty() -> Empty("Nothing here yet")
             else -> Column(
                 verticalArrangement = Arrangement.spacedBy(8.dp),

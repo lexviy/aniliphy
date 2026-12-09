@@ -182,7 +182,7 @@ private fun PersonPage(header: String, load: LoadState<PersonView>, retained: Re
                 }
             }
             load.error != null -> ErrorRow(load.error!!) { load.load() }
-            else -> Hint("Loading...")
+            else -> LookBusy("Loading...")
         }
     }
 }

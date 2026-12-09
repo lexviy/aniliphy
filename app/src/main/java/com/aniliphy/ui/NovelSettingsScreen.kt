@@ -99,6 +99,12 @@ private fun ReadingSection(settings: NovelSettings) {
         checked = settings.volumeButtons,
         onChange = { settings.volumeButtons = it },
     )
+    SwitchRow(
+        label = "Page turn animation",
+        description = "Turn pages and zoom the look's way. Off: plain and quicker",
+        checked = settings.pageTurnAnimation,
+        onChange = { settings.pageTurnAnimation = it },
+    )
     SegmentedRow(
         label = "Next chapter",
         description = "What happens at the end of a chapter",

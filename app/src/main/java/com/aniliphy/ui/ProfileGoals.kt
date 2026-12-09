@@ -162,7 +162,7 @@ private fun GoalEditor(start: Goal?, onSave: (Goal) -> Unit, onDelete: (() -> Un
     var kind by remember { mutableStateOf(start?.kind ?: GoalKind.AnimeFinished) }
     var period by remember { mutableStateOf(start?.period ?: GoalPeriod.Year) }
     var target by remember { mutableIntStateOf(start?.target ?: 50) }
-    Dialog(onDismissRequest = onDismiss) {
+    LookDialog(onDismissRequest = onDismiss) {
         Column(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.fillMaxWidth().clip(lookShape(16.dp)).background(theme.surface).padding(20.dp),

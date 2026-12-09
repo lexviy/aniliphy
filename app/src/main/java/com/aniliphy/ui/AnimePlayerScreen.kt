@@ -92,6 +92,7 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
@@ -358,6 +359,8 @@ private fun AnimePlayerBody(request: AnimePlayerRequest, opened: OpenedAnime, si
 
     var position by remember { mutableLongStateOf(0L) }
     var duration by remember { mutableLongStateOf(0L) }
+    /** Paused by the viewer (not just waiting for the stream), for the look's pause card. */
+    var userPaused by remember { mutableStateOf(false) }
     var buffered by remember { mutableLongStateOf(0L) }
     var playing by remember { mutableStateOf(false) }
     var endedTimes by remember { mutableIntStateOf(0) }
@@ -399,6 +402,7 @@ private fun AnimePlayerBody(request: AnimePlayerRequest, opened: OpenedAnime, si
             duration = player.duration.takeIf { it > 0 } ?: 0L
             buffered = player.bufferedPosition.coerceAtLeast(0)
             playing = player.isPlaying
+            userPaused = !player.playWhenReady && player.playbackState == Player.STATE_READY
             delay(POLL_MS)
         }
     }
@@ -885,9 +889,13 @@ private fun AnimePlayerBody(request: AnimePlayerRequest, opened: OpenedAnime, si
             focusPlay = false
         }
     }
-    LaunchedEffect(controls, playing, sheet, swipe, keyTick) {
+    LaunchedEffect(controls, playing, userPaused, sheet, swipe, keyTick) {
         if (controls && playing && sheet == null && swipe == null) {
             delay(HIDE_CONTROLS_MS)
+            controls = false
+        } else if (controls && userPaused && sheet == null && swipe == null && entrancesOn) {
+            // Paused: the controls make way for the look's pause card after a longer while.
+            delay(HIDE_CONTROLS_MS * 2)
             controls = false
         }
     }
@@ -1035,13 +1043,27 @@ private fun AnimePlayerBody(request: AnimePlayerRequest, opened: OpenedAnime, si
             )
         }
 
-        swipe?.let { SwipeLabel(it, Modifier.align(Alignment.Center)) }
-        flash?.let { OverlayText(it, Modifier.align(Alignment.Center)) }
+        when (val s = swipe) {
+            is Swipe.Brightness -> LookMeter(volume = false, level = s.level)
+            is Swipe.Volume -> LookMeter(volume = true, level = s.level)
+            is Swipe.Seek -> SwipeLabel(s, Modifier.align(Alignment.Center))
+            null -> Unit
+        }
+        flash?.let { f ->
+            val jump = seekSeconds(f)
+            if (jump != null) androidx.compose.runtime.key(f) { LookSeekFlash(jump) } else OverlayText(f, Modifier.align(Alignment.Center))
+        }
+        if (userPaused && !controls && sheet == null && swipe == null && ready != null && playError == null && countdown == null) {
+            LookPauseCard(clock(position), clock(duration))
+        }
 
         SizedControls(settings.controlsSize) {
         if (settings.skipSegments == SkipSegments.Button && inSegment != null && sheet == null) {
-            PillButton(
+            val seg = inSegment.second
+            val length = (seg.end - seg.start).coerceAtLeast(0.001)
+            LookSkipButton(
                 if (inSegment.first == "Skip recap") LookWords.skipRecap(wordStyle) else LookWords.skip(wordStyle, intro = inSegment.first == "Skip intro"),
+                left = ((seg.end - position / 1000.0) / length).toFloat(),
                 onClick = { player.seekTo((inSegment.second.end * 1000).toLong()) },
                 modifier = Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(end = 24.dp, bottom = if (controls) 110.dp else 32.dp),
             )
@@ -1049,15 +1071,8 @@ private fun AnimePlayerBody(request: AnimePlayerRequest, opened: OpenedAnime, si
 
         if (frameFlash) Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = 0.55f)))
         countdown?.let { left ->
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Color.Black.copy(alpha = 0.75f))
-                    .padding(20.dp),
-            ) {
+            val boxInk = countdownInk()
+            LookCountdownBox(left, settings.autoplayDelay, Modifier.align(Alignment.Center)) {
                 val target = autoTarget.takeIf { it in episodes.indices } ?: (index + 1)
                 val next = episodes.getOrNull(target)
                 if (target > index + 1) {
@@ -1069,7 +1084,7 @@ private fun AnimePlayerBody(request: AnimePlayerRequest, opened: OpenedAnime, si
                 }
                 BasicText(
                     "Episode ${next?.let(::episodeLabel) ?: ""} in $left s",
-                    style = TextStyle(color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold),
+                    style = TextStyle(color = boxInk, fontSize = 18.sp, fontWeight = FontWeight.Bold),
                 )
                 discussion?.let { (n, thread) -> DiscussPill(n, thread, chapter = false, onOpen = onClose) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1108,7 +1123,9 @@ private fun AnimePlayerBody(request: AnimePlayerRequest, opened: OpenedAnime, si
                 modifier = Modifier.align(Alignment.Center).padding(16.dp),
             )
         }
-        if (controls && sheet == null) {
+        val barsShown = controls && sheet == null
+        LookBarFlash(barsShown, Modifier.fillMaxSize(), Color.White)
+        LookBarSlot(barsShown, top = true, Modifier.align(Alignment.TopCenter)) {
             PlayerTopBar(
                 title = request.title,
                 subtitle = episodeTitle(episode, spoilerSeenUpTo(request.mediaId, episode)),
@@ -1148,12 +1165,14 @@ private fun AnimePlayerBody(request: AnimePlayerRequest, opened: OpenedAnime, si
                         }
                     }
                 },
-                modifier = Modifier.align(Alignment.TopCenter),
+                modifier = Modifier,
             )
+        }
+        if (barsShown) {
             if (ready != null && playError == null) Row(
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.align(Alignment.Center),
+                modifier = Modifier.align(Alignment.Center).lookOpen(slower = 0.8f),
             ) {
                 PillButton("Previous", onClick = ::previousEpisode, filled = false, enabled = index > 0)
                 PillButton(if (playing) "Pause" else "Play", onClick = { if (player.isPlaying) player.pause() else player.play() }, modifier = Modifier.focusRequester(playFocus))
@@ -1162,13 +1181,15 @@ private fun AnimePlayerBody(request: AnimePlayerRequest, opened: OpenedAnime, si
             discussion?.takeIf { countdown == null }?.let { (n, thread) ->
                 DiscussPill(n, thread, chapter = false, onOpen = onClose, modifier = Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(top = 72.dp, end = 16.dp))
             }
+        }
+        LookBarSlot(barsShown, top = false, Modifier.align(Alignment.BottomCenter)) {
             PlayerBottomBar(
                 position = position,
                 duration = duration,
                 buffered = buffered,
                 onSeek = { player.seekTo(it) },
                 onOptions = { sheet = PlayerSheet.Options },
-                modifier = Modifier.align(Alignment.BottomCenter),
+                modifier = Modifier,
             )
         }
 
@@ -1695,6 +1716,8 @@ private fun PlayerBottomBar(position: Long, duration: Long, buffered: Long, onSe
     val length = duration.coerceAtLeast(1)
     val shown = if (dragging) dragValue else position.toFloat() / length
     ReaderBar(top = false, insets = Modifier.safeDrawingPadding(), modifier = modifier, video = true) {
+        var barWidth by remember { mutableStateOf(0) }
+        Box(Modifier.fillMaxWidth().onSizeChanged { barWidth = it.width }) {
         LookSlider(
             value = shown.coerceIn(0f, 1f),
             onValueChange = {
@@ -1709,6 +1732,8 @@ private fun PlayerBottomBar(position: Long, duration: Long, buffered: Long, onSe
             ink = ink,
             inactive = Color.White.copy(alpha = if (buffered > position) 0.45f else 0.3f),
         )
+        if (dragging) ScrubBubbleAt(dragValue, barWidth, (dragValue * length).toLong())
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             ReaderBarText(
                 "${clock(if (dragging) (dragValue * length).toLong() else position)} / ${clock(duration)}",

@@ -1,5 +1,7 @@
 package com.aniliphy.ui
 
+import kotlinx.coroutines.launch
+
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -397,6 +399,8 @@ internal fun Modifier.pressable(onClick: () -> Unit, onLongClick: (() -> Unit)? 
         label = "press",
     )
     val view = androidx.compose.ui.platform.LocalView.current
+    val holdMark = remember { androidx.compose.animation.core.Animatable(0f) }
+    val holdScope = androidx.compose.runtime.rememberCoroutineScope()
     val style = Look.spec.motion.takeIf { LookPrefs.moments }
     // Each look's card gives way differently under the finger: an ink panel pushed down, a page lifting, a flap
     // tipping, a stamp pressed in... The plain look just sinks a little.
@@ -415,6 +419,8 @@ internal fun Modifier.pressable(onClick: () -> Unit, onLongClick: (() -> Unit)? 
             else -> { val k = 1f - 0.05f * p; scaleX = k; scaleY = k }
         }
     }
+        .lookHeld(holdMark)
+        .lookFocusRing()
         .tapBurst(source)
         .combinedClickable(
             interactionSource = source,
@@ -423,6 +429,14 @@ internal fun Modifier.pressable(onClick: () -> Unit, onLongClick: (() -> Unit)? 
             onLongClick = onLongClick?.let { hold ->
                 {
                     LookHaptics.hold(view)
+                    // The look marks the card (a stamp, a price tag, an obi...) while holding does its thing, with no wait.
+                    if (entrancesOn) {
+                        holdScope.launch {
+                            holdMark.animateTo(1f, tween(Motion.ms(220)))
+                            kotlinx.coroutines.delay(400)
+                            holdMark.snapTo(0f)
+                        }
+                    }
                     hold()
                 }
             },

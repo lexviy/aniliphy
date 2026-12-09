@@ -68,6 +68,9 @@ import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import kotlinx.coroutines.flow.filter
 
 internal data class CoverStyle(val corners: CoverCorners, val layout: CoverLayout)
@@ -103,13 +106,36 @@ internal fun Cover(
         LocalCoverStyle.current.corners != CoverCorners.Rounded -> RectangleShape
         else -> coverShape()
     }
-    AsyncImage(
-        model = url,
-        contentDescription = null,
-        contentScale = ContentScale.Crop,
-        modifier = modifier.sharedCover(shared).clip(shape).background(LocalAppTheme.current.panel),
-    )
+    // While it loads, the look's placeholder; when it arrives from the network or disk (not the memory cache, which
+    // would replay it on every scroll back), the look's entrance.
+    var loading by remember(url) { androidx.compose.runtime.mutableStateOf(false) }
+    val arrive = remember(url) { androidx.compose.animation.core.Animatable(1f) }
+    val style = Look.spec.motion
+    val ink = LocalAppTheme.current.error
+    val coverArrivals = androidx.compose.runtime.rememberCoroutineScope()
+    Box(modifier.sharedCover(shared).clip(shape).background(LocalAppTheme.current.panel)) {
+        AsyncImage(
+            model = url,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            onState = { state ->
+                loading = state is coil3.compose.AsyncImagePainter.State.Loading
+                if (state is coil3.compose.AsyncImagePainter.State.Success && entrancesOn && LookEnter.mode != EnterMode.Off &&
+                    state.result.dataSource != coil3.decode.DataSource.MEMORY_CACHE && state.result.dataSource != coil3.decode.DataSource.MEMORY
+                ) {
+                    coverArrivals.launch {
+                        arrive.snapTo(0f)
+                        val (ms, easing) = enterTiming(style)
+                        arrive.animateTo(1f, androidx.compose.animation.core.tween(Motion.ms(ms), easing = easing))
+                    }
+                }
+            },
+            modifier = Modifier.matchParentSize().lookEntering(style, ink) { arrive.value },
+        )
+        if (loading) LookCoverPlaceholder(Modifier.matchParentSize())
+    }
 }
+
 
 @Composable
 internal fun CoverCard(
@@ -379,7 +405,7 @@ internal fun <T> CoverRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         itemsIndexed(items.distinctBy(key), key = { _, item -> key(item) }) { index, item ->
-            Box(Modifier.width(RowCardWidth).enterOnce(title to key(item), index)) { card(item) }
+            Box(Modifier.width(RowCardWidth)) { card(item) }
         }
     }
 }
@@ -606,6 +632,7 @@ internal fun Loading(modifier: Modifier = Modifier) {
 internal fun ErrorRow(message: String, onRetry: () -> Unit) {
     val theme = LocalAppTheme.current
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp)) {
+        LookErrorMark()
         BasicText(message, style = TextStyle(color = theme.error, fontSize = 14.sp))
         Spacer(Modifier.height(8.dp))
         PillButton("Try again", onRetry, filled = false)
@@ -650,39 +677,13 @@ internal fun LoadMoreEffect(state: LazyListState, paged: PagedState<*>) {
 private const val LOAD_AHEAD = 6
 
 /**
- * The first time a row's card shows it rises into place, a beat after the one before it. Cards scrolled back into
- * view don't animate again.
- */
-private fun Modifier.enterOnce(key: Any, index: Int): Modifier = composed {
-    if (key in EnteredCards) return@composed this
-    if (index >= ENTER_LIMIT) {
-        EnteredCards += key
-        return@composed this
-    }
-    val progress = remember { androidx.compose.animation.core.Animatable(0f) }
-    androidx.compose.runtime.LaunchedEffect(key) {
-        kotlinx.coroutines.delay(Motion.ms(45 * minOf(index, 6)).toLong())
-        progress.animateTo(1f, androidx.compose.animation.core.tween(Motion.ms(420), easing = lookEasing(androidx.compose.animation.core.FastOutSlowInEasing, Motion.ms(420))))
-        EnteredCards += key
-    }
-    graphicsLayer {
-        alpha = progress.value
-        translationY = (1f - progress.value) * 24.dp.toPx()
-    }
-}
-
-/**
  * A card's tap and hold. The card isn't clipped: a cut or rounded corner would bite into the last line of text, and
  * the cover already carries the shape. [rounded] is kept for the ripple's outline.
  */
 private fun Modifier.pressableClipped(rounded: androidx.compose.ui.graphics.Shape, onClick: () -> Unit, onLongClick: (() -> Unit)?): Modifier =
-    pressable(onClick, onLongClick)
+    lookEnter().pressable(onClick, onLongClick)
 
-/** Cards that already rose into place this session, by row title and card. */
-private val EnteredCards = mutableSetOf<Any>()
 
-/** Only the cards on screen when a row first shows rise in; ones reached by scrolling just appear. */
-private const val ENTER_LIMIT = 4
 
 /** A star in the cover's top corner for your favourites; under the "New" notice when that has the corner. */
 @Composable
@@ -702,3 +703,4 @@ internal fun androidx.compose.foundation.layout.BoxScope.FavouriteMark(compact: 
         BasicText("★", style = TextStyle(color = theme.accent, fontSize = if (compact) 10.sp else 13.sp, fontWeight = FontWeight.Bold))
     }
 }
+

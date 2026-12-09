@@ -245,7 +245,7 @@ private fun RepliesDialog(activity: Activity, onDismiss: () -> Unit) {
     var text by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    Dialog(onDismissRequest = onDismiss) {
+    LookDialog(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().clip(lookShape(16.dp)).background(theme.surface).padding(16.dp)) {
             BasicText("Replies", style = TitleStyle(color = theme.foreground, fontSize = 18.sp))
             Spacer(Modifier.size(8.dp))

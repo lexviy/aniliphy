@@ -1026,7 +1026,7 @@ private fun sourceSays(source: String?): String = when (source) {
 @Composable
 private fun CanonDialog(part: FranchisePart, fromAniList: Boolean?, onPick: (Boolean?) -> Unit, onDismiss: () -> Unit) {
     val theme = LocalAppTheme.current
-    Dialog(onDismissRequest = onDismiss) {
+    LookDialog(onDismissRequest = onDismiss) {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -1100,7 +1100,7 @@ private fun FillerShowPicker(node: FranchiseNode, onPick: (String?) -> Unit, onD
     val shows by androidx.compose.runtime.produceState<List<FillerShow>?>(null) {
         value = withContext(Dispatchers.IO) { runCatching { Fillers.shared(context).shows() }.getOrNull() }.orEmpty()
     }
-    Dialog(onDismissRequest = onDismiss) {
+    LookDialog(onDismissRequest = onDismiss) {
         Column(
             Modifier
                 .fillMaxWidth()

@@ -223,7 +223,7 @@ private val SceneMatch.playEpisode: Int?
 internal fun SceneSheet() {
     if (!SceneFinder.open) return
     val theme = LocalAppTheme.current
-    Dialog(
+    LookDialog(
         onDismissRequest = SceneFinder::close,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {

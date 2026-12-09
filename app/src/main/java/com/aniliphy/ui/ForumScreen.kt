@@ -160,7 +160,7 @@ internal fun ForumSection(retained: Retained) {
 @Composable
 private fun CategoryPicker(onDismiss: () -> Unit, onPick: (Int, String) -> Unit) {
     val theme = LocalAppTheme.current
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+    LookDialog(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().clip(lookShape(16.dp)).background(theme.surface).padding(vertical = 12.dp).verticalScroll(rememberScrollState())) {
             BasicText("Categories", style = TitleStyle(color = theme.foreground, fontSize = 18.sp), modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
             ForumCategories.all.forEach { c ->

@@ -146,6 +146,35 @@ window.R=(function(){
     return JSON.stringify({page:0,count:1,pos:r>0?window.scrollY/r:0,edge:edge||null});
   }
   function jump(p){page=p;window.scrollTo({left:p*W(),top:0,behavior:'instant'});}
+  // The look's page turn: the new page shows at once and comes in the look's way (Tankobon cut, Bunko spine...).
+  function turn(t,d){
+    var b=document.body,o=(page*W()+W()/2)+'px 50%',e='cubic-bezier(.2,.8,.2,1)',k,ms=380;
+    var from=d>0?1:-1;
+    // The clip turns use a cover in the page's colour fixed to the screen, with a hole that grows: clipping the
+    // body itself fails past the first page, as its columns overflow it.
+    function cover(inner,ms2,e2){
+      var c=document.createElement('div');
+      c.style.cssText='position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:2147483647;background:'+getComputedStyle(b).backgroundColor;
+      root.appendChild(c);
+      var rect='0 0,100% 0,100% 100%,0 100%,0 0,';
+      var a=c.animate(inner.map(function(h){return {clipPath:'polygon(evenodd,'+rect+h+')'};}),{duration:ms2,easing:e2,fill:'forwards'});
+      a.onfinish=a.oncancel=function(){c.remove();};
+    }
+    switch(t){
+      case 'tk':cover(d>0?['100% 100%,100% 100%,100% 100%','100% 100%,-150% 100%,100% -150%']:['0 0,0 0,0 0','0 0,250% 0,0 250%'],380,'cubic-bezier(.7,0,.2,1)');return;
+      case 'md':k=[{transform:'translateX('+(from*30)+'px) scale(.97)',opacity:0},{transform:'none',opacity:1}];break;
+      case 'gg':k=[{transform:'perspective(900px) rotateX(-60deg)',transformOrigin:(page*W()+W()/2)+'px 0',opacity:.4},{transform:'none',transformOrigin:(page*W()+W()/2)+'px 0',opacity:1}];ms=450;break;
+      case 'bk':k=[{transform:'perspective(1200px) rotateY('+(from*-70)+'deg)',transformOrigin:(page*W()+(d>0?0:W()))+'px 50%',filter:'brightness(.7)'},{transform:'none',transformOrigin:(page*W()+(d>0?0:W()))+'px 50%',filter:'none'}];ms=600;break;
+      case 'sy':k=[{transform:'scaleY(.03)',transformOrigin:o,filter:'brightness(3)'},{transform:'scaleY(1.04)',transformOrigin:o,filter:'brightness(1.4)',offset:.6},{transform:'none',transformOrigin:o,filter:'none'}];ms=320;e='ease-out';break;
+      case 'rp':cover(['0 50%,100% 50%,100% 50%,0 50%','0 0,100% 0,100% 100%,0 100%'],300,'steps(5,end)');return;
+      case 'ek':k=[{transform:'perspective(900px) rotateX(85deg)',transformOrigin:(page*W()+W()/2)+'px 0'},{transform:'none',transformOrigin:(page*W()+W()/2)+'px 0'}];e='cubic-bezier(.3,1.4,.6,1)';break;
+      case 'kb':cover(['0 0,100% 0,100% 0,0 0','0 0,100% 0,100% 100%,0 100%'],420,'steps(6,end)');return;
+      case 'st':k=[{transform:'rotate('+(from*4)+'deg) scale(1.04)',transformOrigin:o,opacity:0},{transform:'none',transformOrigin:o,opacity:1}];ms=420;break;
+      case 'gl':k=[{filter:'blur(10px)',opacity:.3},{filter:'none',opacity:1}];ms=420;break;
+      default:return;
+    }
+    if(b.animate)b.animate(k,{duration:ms,easing:e});
+  }
   return {
     init:function(isPaged,pos){
       paged=isPaged;
@@ -153,11 +182,12 @@ window.R=(function(){
       else{window.scrollTo({top:pos*room(),left:0,behavior:'instant'});}
       return state();
     },
-    move:function(d){
+    move:function(d,t){
       if(paged){
         var c=pages(),n=page+d;
         if(n<0)return state('start');
         if(n>=c)return state('end');
+        if(t){jump(n);turn(t,d);return state();}
         page=n;
         window.scrollTo({left:n*W(),top:0,behavior:'smooth'});
         return state();

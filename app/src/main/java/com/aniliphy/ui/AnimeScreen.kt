@@ -162,7 +162,13 @@ internal fun AnimeScreen(appearance: AppearanceState, anime: AnimeUi) {
                 shown.isEmpty() && planned.isEmpty() -> NothingFound(Modifier.padding(20.dp), color = theme.foreground)
                 else -> {
                     val days = remember(shown) { shown.groupBy { dayOf(it.updated) }.toList() }
-                    LazyColumn(contentPadding = PaddingValues(bottom = 24.dp), modifier = Modifier.fillMaxSize()) {
+                    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+                    val words = wordStyle
+                    val headings = days.mapIndexed { i, (day, _) -> 2 * i to LookWords.day(words, day, dayLabel(day)) } +
+                        listOfNotNull(if (planned.isNotEmpty()) 2 * days.size to ListStatus.label(ListStatus.PLANNING, MediaKind.Anime) else null)
+                    Box(Modifier.fillMaxSize()) {
+                    ProvideLookOverscroll {
+                    LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 24.dp), modifier = Modifier.fillMaxSize()) {
                         days.forEach { (day, items) ->
                             item(key = "day$day") { DayTitle(day) }
                             item(key = "row$day") {
@@ -197,6 +203,10 @@ internal fun AnimeScreen(appearance: AppearanceState, anime: AnimeUi) {
                             }
                         }
                         item(key = "end") { EndOfList() }
+                    }
+                    }
+                    LookPinnedHeading(listState, headings)
+                    LookScrollToTop(Tab.Anime) { listState.animateScrollToItem(0) }
                     }
                 }
             }

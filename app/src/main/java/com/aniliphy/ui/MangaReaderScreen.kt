@@ -464,7 +464,7 @@ private fun MangaReaderBody(request: MangaReaderRequest, opened: OpenedManga, pa
             }
             is ChapterPages.Ready -> key(chapterIndex, webtoon, twoPages) {
                 val end = @Composable {
-                    ChapterEnd(chapter, chapters.getOrNull(chapterIndex + 1), sourceName, ink, onNext = ::nextChapter) {
+                    ChapterEnd(chapter, chapters.getOrNull(chapterIndex + 1), sourceName, ink, onNext = ::nextChapter, asks = settings.nextChapter == AdvanceMode.Ask) {
                         discussion?.let { (n, thread) -> DiscussPill(n, thread, chapter = true, onOpen = onClose) }
                     }
                 }
@@ -507,6 +507,7 @@ private fun MangaReaderBody(request: MangaReaderRequest, opened: OpenedManga, pa
                         twoPages = twoPages,
                         shifted = shifted[chapter.id] == true,
                         rtl = rtl,
+                        pageTurn = settings.pageTurnAnimation,
                         fit = settings.fit,
                         pageWidth = pageWidth,
                         onReady = { mover = it },
@@ -544,7 +545,8 @@ private fun MangaReaderBody(request: MangaReaderRequest, opened: OpenedManga, pa
             )
         }
         SizedControls(settings.controlsSize) {
-        if (bars) {
+        LookBarFlash(bars, Modifier.fillMaxSize(), LocalAppTheme.current.ink)
+        LookBarSlot(bars, top = true, Modifier.align(Alignment.TopCenter)) {
             MangaTopBar(
                 request.title,
                 chapter.name,
@@ -560,8 +562,10 @@ private fun MangaReaderBody(request: MangaReaderRequest, opened: OpenedManga, pa
                 },
                 onSource = { sheet = MangaSheet.Source },
                 onSendToPc = if (handoff?.usable == true) ({ sendToPc = true }) else null,
-                modifier = Modifier.align(Alignment.TopCenter),
+                modifier = Modifier,
             )
+        }
+        LookBarSlot(bars, top = false, Modifier.align(Alignment.BottomCenter)) {
             MangaBottomBar(
                 label = listOfNotNull(
                     chapter.name,
@@ -582,7 +586,7 @@ private fun MangaReaderBody(request: MangaReaderRequest, opened: OpenedManga, pa
                     autoScroll = !autoScroll
                     if (autoScroll) bars = false
                 },
-                modifier = Modifier.align(Alignment.BottomCenter),
+                modifier = Modifier,
             )
         }
         when (sheet) {
@@ -798,12 +802,14 @@ private fun PageImage(
 }
 
 @Composable
-private fun ChapterEnd(chapter: SourceChapter, next: SourceChapter?, source: String, ink: Color, onNext: () -> Unit, extra: @Composable () -> Unit = {}) {
+private fun ChapterEnd(chapter: SourceChapter, next: SourceChapter?, source: String, ink: Color, onNext: () -> Unit, asks: Boolean = false, extra: @Composable () -> Unit = {}) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp, horizontal = 24.dp),
     ) {
+        // Only when the reader waits for you: with Next chapter on Automatic it goes straight on.
+        if (asks) LookChapterEndMark(chapter.name, next?.name, ink)
         BasicText("End of ${chapter.name}", style = TextStyle(color = ink, fontSize = 16.sp, fontWeight = FontWeight.Bold))
         if (next != null) {
             BasicText("Next: ${next.name}", style = TextStyle(color = ink.copy(alpha = 0.75f), fontSize = 13.sp))
@@ -840,6 +846,39 @@ private class Zoom {
         scale = if (scale > 1f) 1f else DOUBLE_TAP_ZOOM
         offset = Offset.Zero
     }
+
+    /** Where the last double tap zoomed in, for the look's mark there; [markTick] counts the zooms in. */
+    var mark by mutableStateOf<Offset?>(null)
+    var markTick by mutableIntStateOf(0)
+
+    /** Off (Page turn animation off in the settings): zooming jumps, the quick way. */
+    var animated = true
+
+    /**
+     * Zooms in on [at] (keeping that spot under the finger) or back out, the look's way, in a [width] x [height] view.
+     * With the look's animations off it jumps, as before.
+     */
+    suspend fun toggleAt(at: Offset, width: Int, height: Int) {
+        val toScale = if (scale > 1f) 1f else DOUBLE_TAP_ZOOM
+        val center = Offset(width / 2f, height / 2f)
+        val toOffset = if (toScale > 1f) (at - center) * (1f - toScale) else Offset.Zero
+        if (toScale > 1f) {
+            mark = at
+            markTick++
+        }
+        if (!entrancesOn || !animated) {
+            scale = toScale
+            offset = toOffset
+            return
+        }
+        val (ms, easing) = enterTiming(Look.spec.motion)
+        val fromScale = scale
+        val fromOffset = offset
+        androidx.compose.animation.core.animate(0f, 1f, animationSpec = androidx.compose.animation.core.tween(Motion.ms((ms * 0.8f).toInt()), easing = easing)) { t, _ ->
+            scale = fromScale + (toScale - fromScale) * t
+            offset = fromOffset + (toOffset - fromOffset) * t
+        }
+    }
 }
 
 @Composable
@@ -847,6 +886,7 @@ private fun zoomModifier(zoom: Zoom, onTap: (Float) -> Unit, shrink: ((Float) ->
     val tap by rememberUpdatedState(onTap)
     val double by rememberUpdatedState(onDoubleTap)
     val narrow by rememberUpdatedState(shrink)
+    val scope = rememberCoroutineScope()
     val state = rememberTransformableState { change, pan, _ ->
         if (zoom.scale <= 1f && narrow?.invoke(change) == true) {
             zoom.reset()
@@ -859,7 +899,10 @@ private fun zoomModifier(zoom: Zoom, onTap: (Float) -> Unit, shrink: ((Float) ->
         .pointerInput(Unit) {
             detectTapGestures(
                 onTap = { tap(it.x / size.width.coerceAtLeast(1)) },
-                onDoubleTap = { double?.invoke() ?: zoom.toggle() },
+                onDoubleTap = { at ->
+                    val custom = double
+                    if (custom != null) custom() else scope.launch { zoom.toggleAt(at, size.width, size.height) }
+                },
             )
         }
         .transformable(state, canPan = { zoom.scale > 1f })
@@ -880,6 +923,7 @@ private fun PagedView(
     twoPages: Boolean,
     shifted: Boolean,
     rtl: Boolean,
+    pageTurn: Boolean = true,
     fit: PageFit,
     pageWidth: Int,
     onReady: (PageMover) -> Unit,
@@ -919,6 +963,7 @@ private fun PagedView(
     val pager = rememberPagerState(initialPage = first) { lead + units.size + 1 }
     val scope = rememberCoroutineScope()
     val zoom = remember { Zoom() }
+    zoom.animated = pageTurn
     val page by rememberUpdatedState(onPage)
     val ended by rememberUpdatedState(onEnd)
     val back by rememberUpdatedState(onBeforeStart)
@@ -1028,6 +1073,7 @@ private fun PagedView(
             beyondViewportPageCount = 1,
             modifier = Modifier.fillMaxSize().zoomed(zoom),
         ) { index ->
+            Box(Modifier.fillMaxSize().lookPageTurn(pager, index, rtl, pageTurn)) {
             if (index < lead) {
                 Box(Modifier.fillMaxSize(), Alignment.Center) { start?.invoke() }
                 return@HorizontalPager
@@ -1054,7 +1100,9 @@ private fun PagedView(
             } else {
                 SinglePage(images[shown.first()], headers, if (panels) PageFit.Whole else fit, rtl, pageWidth) { w, h -> measured(shown.first(), w, h) }
             }
+            }
         }
+        LookZoomMark(zoom.mark, zoom.markTick)
         val count = pageCut?.size ?: 0
         if (count > 1 && panel >= 0) {
             Row(

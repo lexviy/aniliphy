@@ -64,6 +64,8 @@ class MangaSettings(context: Context) : PrefStore(context, "manga") {
     var autoScrollSpeed by floatPref("auto_scroll_speed", 1f)
     var cropMargins by boolPref("crop_margins", false)
     var nextChapter by enumPref("next_chapter", AdvanceMode.Automatic, AdvanceMode.entries)
+    /** Page mode turns pages the look's way; off, a plain quick slide. */
+    var pageTurnAnimation by boolPref("page_turn_animation", true)
 
     var fit by enumPref("fit", PageFit.Whole, PageFit.entries)
     var background by enumPref("background", ReaderBackground.Black, ReaderBackground.entries)

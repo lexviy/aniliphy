@@ -94,7 +94,7 @@ internal fun MediaShareDialog(media: Media, onDismiss: () -> Unit) {
     val link = "https://anilist.co/$kind/${media.id}"
     val entry = ui.entryFor(media.id)
     fun text() = listOf(note.trim(), "${media.title.display} — $link").filter { it.isNotEmpty() }.joinToString("\n")
-    Dialog(onDismissRequest = onDismiss) {
+    LookDialog(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().clip(lookShape(16.dp)).background(theme.surface).padding(16.dp)) {
             BasicText("Share", style = TitleStyle(color = theme.foreground, fontSize = 18.sp))
             BasicText(media.title.display, maxLines = 2, overflow = TextOverflow.Ellipsis, style = TextStyle(color = theme.foreground.copy(alpha = 0.7f), fontSize = 13.sp))

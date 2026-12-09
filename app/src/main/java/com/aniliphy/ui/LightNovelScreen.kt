@@ -122,7 +122,11 @@ private fun Library(novels: NovelsUi) {
             val missing = novels.missing.filter { media ->
                 wanted in media.title.display.lowercase()
             }
+            val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+            Box(Modifier.fillMaxSize()) {
+            ProvideLookOverscroll {
             LazyVerticalGrid(
+                state = gridState,
                 columns = coverColumns(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -173,6 +177,9 @@ private fun Library(novels: NovelsUi) {
                         )
                     }
                 }
+            }
+            }
+            LookScrollToTop(Tab.LightNovel) { gridState.animateScrollToItem(0) }
             }
         }
     }
@@ -449,7 +456,7 @@ private fun LinkDialog(novel: NovelSeries, novels: NovelsUi, onDismiss: () -> Un
         when {
             failed -> Hint("Could not reach AniList")
             searched && results.isEmpty() -> Empty(LookWords.nothingFound(wordStyle) + ". Try fewer words.")
-            !searched && results.isEmpty() && text.isNotBlank() -> Hint("Searching...")
+            !searched && results.isEmpty() && text.isNotBlank() -> LookBusy("Searching...")
         }
         LazyColumn(Modifier.heightIn(max = 320.dp).fillMaxWidth()) {
             items(results, key = { it.id }) { media ->
@@ -476,7 +483,7 @@ private fun LinkDialog(novel: NovelSeries, novels: NovelsUi, onDismiss: () -> Un
 @Composable
 internal fun DialogFrame(onDismiss: () -> Unit, content: @Composable () -> Unit) {
     val theme = LocalAppTheme.current
-    Dialog(onDismissRequest = onDismiss) {
+    LookDialog(onDismissRequest = onDismiss) {
         Column(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier
@@ -505,7 +512,7 @@ internal fun NovelDialogs(novels: NovelsUi) {
             style = TextStyle(color = theme.foreground, fontSize = 18.sp, fontWeight = FontWeight.Bold),
         )
         when (state) {
-            is VolumeSearch.Searching -> Hint("Searching for more volumes...")
+            is VolumeSearch.Searching -> LookBusy("Searching for more volumes...")
             is VolumeSearch.Nothing -> Hint(
                 when {
                     state.noSources -> "No light novel source is installed. Add one in Settings → Extensions."
