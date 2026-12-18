@@ -507,6 +507,7 @@ private fun MangaReaderBody(request: MangaReaderRequest, opened: OpenedManga, pa
                         twoPages = twoPages,
                         shifted = shifted[chapter.id] == true,
                         rtl = rtl,
+                        paper = paper,
                         pageTurn = settings.pageTurnAnimation,
                         fit = settings.fit,
                         pageWidth = pageWidth,
@@ -923,6 +924,7 @@ private fun PagedView(
     twoPages: Boolean,
     shifted: Boolean,
     rtl: Boolean,
+    paper: Color,
     pageTurn: Boolean = true,
     fit: PageFit,
     pageWidth: Int,
@@ -1073,7 +1075,8 @@ private fun PagedView(
             beyondViewportPageCount = 1,
             modifier = Modifier.fillMaxSize().zoomed(zoom),
         ) { index ->
-            Box(Modifier.fillMaxSize().lookPageTurn(pager, index, rtl, pageTurn)) {
+            // Opaque: the next page waits right underneath and would show around one that doesn't fill the screen.
+            Box(Modifier.fillMaxSize().lookPageTurn(pager, index, rtl, pageTurn).background(paper)) {
             if (index < lead) {
                 Box(Modifier.fillMaxSize(), Alignment.Center) { start?.invoke() }
                 return@HorizontalPager

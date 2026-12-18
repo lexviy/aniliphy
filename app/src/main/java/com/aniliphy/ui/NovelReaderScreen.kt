@@ -1299,7 +1299,7 @@ private fun PdfView(
         if (width > 0) {
             if (paged) {
                 HorizontalPager(pager, userScrollEnabled = scale == 1f, beyondViewportPageCount = 1, modifier = Modifier.fillMaxSize().then(layer)) { page ->
-                    Box(Modifier.fillMaxSize().lookPageTurn(pager, page, rtl = false, enabled = settings.pageTurnAnimation), Alignment.Center) { PdfPageImage(book, page, width) }
+                    Box(Modifier.fillMaxSize().lookPageTurn(pager, page, rtl = false, enabled = settings.pageTurnAnimation).background(PDF_BACKGROUND), Alignment.Center) { PdfPageImage(book, page, width) }
                 }
             } else {
                 LazyColumn(state = list, userScrollEnabled = scale == 1f, verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxSize().then(layer)) {
